@@ -1,0 +1,13 @@
+{
+  "files": {
+    "main.css": "/Bhumi-Invoice-v3/static/css/main.adadf6f5.css",
+    "main.js": "/Bhumi-Invoice-v3/static/js/main.5f032243.js",
+    "index.html": "/Bhumi-Invoice-v3/index.html",
+    "main.adadf6f5.css.map": "/Bhumi-Invoice-v3/static/css/main.adadf6f5.css.map",
+    "main.5f032243.js.map": "/Bhumi-Invoice-v3/static/js/main.5f032243.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.adadf6f5.css",
+    "static/js/main.5f032243.js"
+  ]
+}
