@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import API_URL from '../config';
+import { apiRequest } from '../storage';
 import './Management.css';
 
 const blank = { name: '', phone: '', gst: '', address: '', state: 'Maharashtra', stateCode: '27' };
@@ -13,8 +13,8 @@ export default function Customers() {
   const [error, setError] = useState('');
 
   async function refresh() {
-    try { const response = await fetch(`${API_URL}/customers`); if (!response.ok) throw new Error('Could not load customers'); setCustomers(await response.json()); }
-    catch (e) { setError('Cannot connect to the local database. Make sure the backend is running.'); }
+    try { const response = await apiRequest('/customers'); if (!response.ok) throw new Error('Could not load customers'); setCustomers(await response.json()); }
+    catch (e) { setError('Could not load customers.'); }
   }
   useEffect(() => { refresh(); }, []);
 
@@ -30,7 +30,7 @@ export default function Customers() {
     event.preventDefault(); if (!form.name.trim()) { setError('Customer name is required.'); return; }
     setBusy(true); setError(''); setMessage('');
     try {
-      const response = await fetch(`${API_URL}${editingId ? `/customers/${editingId}` : '/save-customer'}`, {
+      const response = await apiRequest(editingId ? `/customers/${editingId}` : '/save-customer', {
         method: editingId ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form)
       });
       const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Customer could not be saved.');
@@ -40,7 +40,7 @@ export default function Customers() {
 
   async function remove(id) {
     if (!window.confirm('Delete this customer? Existing invoices will keep their saved customer details.')) return;
-    try { const response = await fetch(`${API_URL}/customers/${id}`, { method: 'DELETE' }); if (!response.ok) throw new Error('Delete failed'); await refresh(); }
+    try { const response = await apiRequest(`/customers/${id}`, { method: 'DELETE' }); if (!response.ok) throw new Error('Delete failed'); await refresh(); }
     catch (e) { setError(e.message); }
   }
 

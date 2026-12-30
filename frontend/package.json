@@ -2,6 +2,7 @@
   "name": "bhumi-polymers-billing-frontend",
   "version": "2.0.0",
   "private": true,
+  "homepage": "https://anuja-git-code.github.io/Bhumi-Invoice-v3/",
   "dependencies": {
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^6.9.1",

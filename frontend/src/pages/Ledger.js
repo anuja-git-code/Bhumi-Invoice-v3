@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import API_URL from '../config';
+import { apiRequest, getStorageMode } from '../storage';
 import './Management.css';
 
 const money = value => Number(value || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -171,29 +171,31 @@ export default function Ledger() {
   const [invoices, setInvoices] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [storageMode, setStorageMode] = useState(getStorageMode());
   async function refresh() {
     setLoading(true); setError('');
     try {
-      const response = await fetch(`${API_URL}/invoices`);
+      const response = await apiRequest('/invoices');
       if (!response.ok) throw new Error('Could not load invoice records.');
+      setStorageMode(response.storageMode || getStorageMode());
       setInvoices(await response.json());
     } catch (e) {
-      setError('Cannot connect to the local database. Make sure the backend is running.');
+      setError('Could not load invoice records.');
     } finally { setLoading(false); }
   }
   useEffect(() => { refresh(); }, []);
   async function remove(invoice) {
     if (!window.confirm(`Delete invoice ${invoice.invoice_no}? This cannot be undone.`)) return;
     try {
-      const response = await fetch(`${API_URL}/invoices/${invoice.id}`, { method: 'DELETE' });
+      const response = await apiRequest(`/invoices/${invoice.id}`, { method: 'DELETE' });
       if (!response.ok) throw new Error('Delete failed');
       await refresh();
     } catch (e) { setError(e.message); }
   }
   const totalValue = invoices.reduce((sum, invoice) => sum + Number(invoice.grand_total || 0), 0);
   return <div className="management-page">
-    <div className="management-heading"><div><span className="eyebrow">SALES RECORDS</span><h1>Invoice Ledger</h1><p>Invoices saved in the SQLite database on this computer.</p></div><div className="count-pill">{invoices.length} invoices</div></div>
-    <div className="summary-cards"><div className="summary-card"><span>Total Invoices</span><strong>{invoices.length}</strong></div><div className="summary-card"><span>Total Billed</span><strong>₹ {money(totalValue)}</strong></div><div className="summary-card"><span>Database</span><strong className="database-ok">SQLite · Local</strong></div></div>
+    <div className="management-heading"><div><span className="eyebrow">SALES RECORDS</span><h1>Invoice Ledger</h1><p>{storageMode === 'sqlite' ? 'Invoices saved in the SQLite database on this computer.' : 'Invoices saved in this browser’s local storage.'}</p></div><div className="count-pill">{invoices.length} invoices</div></div>
+    <div className="summary-cards"><div className="summary-card"><span>Total Invoices</span><strong>{invoices.length}</strong></div><div className="summary-card"><span>Total Billed</span><strong>₹ {money(totalValue)}</strong></div><div className="summary-card"><span>Database</span><strong className="database-ok">{storageMode === 'sqlite' ? 'SQLite · Local' : 'Browser · Local'}</strong></div></div>
     <section className="management-card">
       <div className="section-heading"><h2>Saved Invoices</h2><div className="ledger-actions"><button className="excel-export-button" onClick={() => exportLedgerExcel(invoices)} disabled={loading || invoices.length === 0}>↓ Export Excel</button><button className="secondary-button" onClick={refresh} disabled={loading}>↻ Refresh</button></div></div>
       {loading ? <div className="empty-state">Loading invoices…</div> : error ? <div className="inline-error">{error}</div> : invoices.length === 0 ? <div className="empty-state">No invoices saved yet. Create an invoice and click Save Invoice.</div> : <div className="table-scroll"><table className="management-table ledger-table"><thead><tr><th>Invoice No.</th><th>Date</th><th>Customer</th><th>GSTIN</th><th>Payment Terms</th><th>Items</th><th>Grand Total</th><th>Action</th></tr></thead><tbody>{invoices.map(invoice => <tr key={invoice.id}><td><strong>{invoice.invoice_no}</strong></td><td>{displayDate(invoice.invoice_date)}</td><td>{invoice.customer_name}<small>{invoice.customer_address}</small></td><td>{invoice.customer_gst || '—'}</td><td>{invoice.payment_terms || '—'}</td><td>{invoice.items?.length || 0}</td><td><strong>₹ {money(invoice.grand_total)}</strong></td><td><button className="danger-link" onClick={() => remove(invoice)}>Delete</button></td></tr>)}</tbody><tfoot><tr><td colSpan="6"><strong>Total</strong></td><td><strong>₹ {money(totalValue)}</strong></td><td /></tr></tfoot></table></div>}

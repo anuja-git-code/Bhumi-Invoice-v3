@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import API_URL from '../config';
+import { apiRequest } from '../storage';
 import './Invoice.css';
 
 const emptyItem = () => ({ description: '', hsn: '', rate: '', qty: '' });
@@ -61,14 +61,14 @@ export default function Invoice() {
 
   async function loadFormData() {
     try {
-      const [customerResponse, invoiceResponse] = await Promise.all([fetch(`${API_URL}/customers`), fetch(`${API_URL}/next-invoice`)]);
+      const [customerResponse, invoiceResponse] = await Promise.all([apiRequest('/customers'), apiRequest('/next-invoice')]);
       if (customerResponse.ok) setCustomers(await customerResponse.json());
       if (invoiceResponse.ok) {
         const data = await invoiceResponse.json();
         setInvoiceNo(String(data.invoiceNo || 848));
       }
     } catch (e) {
-      setError('Cannot connect to the local database server. Start the backend in the other VS Code terminal.');
+      setError('Could not load saved billing data.');
     }
   }
   useEffect(() => { loadFormData(); }, []);
@@ -152,15 +152,19 @@ export default function Invoice() {
     setSaving(true); setError(''); setSavedMessage(''); setSaveReview(null);
     try {
       const payload = { invoiceNo: Number(invoiceNo), invoiceDate, poNo, enquiryDate, vehicleNo, customer, items, paymentTerms, taxMode };
-      const response = await fetch(`${API_URL}/save-invoice`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const response = await apiRequest('/save-invoice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Could not save invoice.');
       setSavedInvoiceId(data.invoice.id);
-      setSavedMessage(`Invoice ${data.invoice.invoice_no} saved successfully in this computer's SQLite database.`);
-      const customerResponse = await fetch(`${API_URL}/customers`);
+      setSavedMessage(
+        response.storageMode === 'sqlite'
+          ? `Invoice ${data.invoice.invoice_no} saved successfully in this computer's SQLite database.`
+          : `Invoice ${data.invoice.invoice_no} saved successfully in this browser's local storage.`
+      );
+      const customerResponse = await apiRequest('/customers');
       if (customerResponse.ok) setCustomers(await customerResponse.json());
     } catch (e) {
-      setError(e.message || 'Could not connect to the local server.');
+      setError(e.message || 'Could not save invoice.');
     } finally { setSaving(false); }
   }
 
@@ -168,7 +172,7 @@ export default function Invoice() {
     setCustomer({ id: '', name: '', address: '', gst: '', state: 'Maharashtra', stateCode: '27' });
     setItems([emptyItem()]); setInvoiceDate(today()); setPoNo(''); setEnquiryDate(''); setVehicleNo(''); setPaymentTerms('Advance'); setTaxMode('local');
     setSavedMessage(''); setSavedInvoiceId(null); setError(''); setSaveReview(null);
-    fetch(`${API_URL}/next-invoice`).then(r => r.json()).then(data => setInvoiceNo(String(data.invoiceNo || 848))).catch(() => {});
+    apiRequest('/next-invoice').then(r => r.json()).then(data => setInvoiceNo(String(data.invoiceNo || 848))).catch(() => {});
   }
 
   function printInvoice() {

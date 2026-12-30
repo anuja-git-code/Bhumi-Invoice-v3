@@ -1,11 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Invoice from './pages/Invoice';
 import Customers from './pages/Customers';
 import Ledger from './pages/Ledger';
+import { getStorageMode, subscribeStorageMode } from './storage';
 import './App.css';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('invoice');
+  const [storageMode, setStorageMode] = useState(getStorageMode());
+  useEffect(() => subscribeStorageMode(setStorageMode), []);
   return (
     <div className="app-shell">
       <header className="app-header no-print">
@@ -22,7 +25,11 @@ export default function App() {
         {activeTab === 'customers' && <Customers />}
         {activeTab === 'ledger' && <Ledger />}
       </main>
-      <footer className="app-footer no-print">Local Billing System · SQLite database on this computer</footer>
+      <footer className="app-footer no-print">
+        {storageMode === 'sqlite'
+          ? 'Local Billing System · SQLite database on this computer'
+          : 'Bhumi Polymers Billing System · Saved in this browser’s local storage'}
+      </footer>
     </div>
   );
 }
