@@ -1,19 +1,16 @@
-import API_URL from './config';
+import API_URL, { isGitHubPages, isLocalHost } from './config';
 
 const CUSTOMERS_KEY = 'bhumi_billing_customers_v1';
 const INVOICES_KEY = 'bhumi_billing_invoices_v1';
 const COUNTERS_KEY = 'bhumi_billing_counters_v1';
 
-const isLocalHost = () => {
-  if (typeof window === 'undefined') return true;
-  return ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname);
-};
+// Use the HTTP API whenever API_URL is resolved (explicit REACT_APP_API_URL,
+// localhost backend, or same-origin /api on Vercel/custom domain).
+export const shouldUseRemoteApi = () => Boolean(API_URL);
 
-// Use the HTTP API only when an explicit REACT_APP_API_URL is configured or
-// when running locally (avoids mixed-content / failed localhost requests on GitHub Pages).
-export const shouldUseRemoteApi = () => Boolean(process.env.REACT_APP_API_URL) || isLocalHost();
-
-let activeStorageMode = shouldUseRemoteApi() ? 'sqlite' : 'browser';
+let activeStorageMode = shouldUseRemoteApi()
+  ? (isLocalHost() ? 'sqlite' : 'postgres')
+  : 'browser';
 const modeListeners = new Set();
 
 export function getStorageMode() {
@@ -303,11 +300,20 @@ export async function apiRequest(path, options = {}) {
 
   try {
     const response = await fetch(`${API_URL}${path}`, options);
-    setStorageMode('sqlite');
-    response.storageMode = 'sqlite';
+    const headerMode = response.headers?.get?.('X-Storage-Mode');
+    const resolvedMode = headerMode === 'postgres' || headerMode === 'sqlite'
+      ? headerMode
+      : (isLocalHost() ? 'sqlite' : 'postgres');
+    setStorageMode(resolvedMode);
+    response.storageMode = resolvedMode;
     return response;
-  } catch {
-    setStorageMode('browser');
-    return handleLocalRequest(path, options);
+  } catch (err) {
+    // Only fall back to browser localStorage when running locally without a backend
+    // or on GitHub Pages static mode. Never silently fake saves on a cloud deployment.
+    if (isLocalHost() || (isGitHubPages() && !process.env.REACT_APP_API_URL)) {
+      setStorageMode('browser');
+      return handleLocalRequest(path, options);
+    }
+    throw err;
   }
 }

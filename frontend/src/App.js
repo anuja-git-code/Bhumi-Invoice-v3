@@ -26,9 +26,11 @@ export default function App() {
         {activeTab === 'ledger' && <Ledger />}
       </main>
       <footer className="app-footer no-print">
-        {storageMode === 'sqlite'
-          ? 'Local Billing System · SQLite database on this computer'
-          : 'Bhumi Polymers Billing System · Saved in this browser’s local storage'}
+        {storageMode === 'postgres'
+          ? 'Cloud Billing System · Supabase PostgreSQL database'
+          : storageMode === 'sqlite'
+            ? 'Local Billing System · SQLite database on this computer'
+            : 'Bhumi Polymers Billing System · Saved in this browser’s local storage'}
       </footer>
     </div>
   );

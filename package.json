@@ -1,0 +1,11 @@
+{
+  "name": "bhumi-polymers-billing-system",
+  "version": "2.1.0",
+  "private": true,
+  "description": "Bhumi Polymers Billing & Invoice System (Vercel Serverless API + React Frontend + Local SQLite)",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  }
+}

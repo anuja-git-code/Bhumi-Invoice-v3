@@ -157,9 +157,11 @@ export default function Invoice() {
       if (!response.ok) throw new Error(data.error || 'Could not save invoice.');
       setSavedInvoiceId(data.invoice.id);
       setSavedMessage(
-        response.storageMode === 'sqlite'
-          ? `Invoice ${data.invoice.invoice_no} saved successfully in this computer's SQLite database.`
-          : `Invoice ${data.invoice.invoice_no} saved successfully in this browser's local storage.`
+        response.storageMode === 'postgres'
+          ? `Invoice ${data.invoice.invoice_no} saved permanently in the cloud PostgreSQL database.`
+          : response.storageMode === 'sqlite'
+            ? `Invoice ${data.invoice.invoice_no} saved successfully in this computer's SQLite database.`
+            : `Invoice ${data.invoice.invoice_no} saved successfully in this browser's local storage.`
       );
       const customerResponse = await apiRequest('/customers');
       if (customerResponse.ok) setCustomers(await customerResponse.json());

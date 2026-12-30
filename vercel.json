@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "installCommand": "npm install",
+  "buildCommand": "cd frontend && npm ci --legacy-peer-deps && PUBLIC_URL=/ npm run build",
+  "outputDirectory": "frontend/build",
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.js" },
+    { "source": "/((?!api/|static/|favicon\\.ico|logo192\\.png|logo512\\.png|manifest\\.json|robots\\.txt).*)", "destination": "/index.html" }
+  ]
+}
