@@ -1,0 +1,286 @@
+.invoice-workspace { max-width: 1160px; margin: 0 auto; }
+.invoice-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 15px; flex-wrap: wrap; margin: 0 auto 13px; padding: 12px 15px; background: #fff; border: 1px solid #d5d0c4; border-radius: 8px; box-shadow: 0 2px 9px rgba(46,42,32,.08); }
+.toolbar-left { display: flex; flex-direction: column; gap: 3px; color: #1d3041; }
+.toolbar-kicker { font-size: 9px; color: #73808a; letter-spacing: 1.3px; font-weight: bold; }
+.toolbar-left strong { font-family: Georgia,serif; font-size: 18px; }
+.toolbar-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+.action-button { border: 0; border-radius: 5px; padding: 10px 13px; cursor: pointer; color: #fff; font-size: 12px; font-weight: bold; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.action-button:disabled { opacity: .65; cursor: wait; }
+.add-button { background: #765749; }.save-button { background: #278b4a; }.print-button { background: #214b6d; }.word-button { background: #53677b; }.new-button { background: #8b8a82; }
+.action-button:hover:not(:disabled) { filter: brightness(1.08); }
+.status-message { padding: 10px 13px; margin: 0 0 12px; border-radius: 5px; font-size: 12px; }
+.status-message.success { color: #155d34; background: #e4f5e9; border: 1px solid #b8dec4; }
+.status-message.error { color: #8b2020; background: #ffeded; border: 1px solid #efc2c2; }
+.invoice-paper { width: 100%; max-width: 980px; min-height: 950px; margin: 0 auto; padding: 18px 20px 12px; border: 1.5px solid #222; background: #fff; color: #111; box-shadow: 0 3px 15px rgba(0,0,0,.14); font-family: Arial, Helvetica, sans-serif; font-size: 11px; }
+.print-only-row { display: none; }
+.invoice-header { position: relative; display: flex; min-height: 94px; align-items: center; justify-content: center; border-bottom: 1px solid #333; padding: 2px 5px 7px; }
+.tax-stamp { position: absolute; left: 0; top: 0; width: 145px; height: 61px; border: 1px solid #333; padding: 6px; display: flex; flex-direction: column; gap: 6px; }
+.tax-stamp strong { font-size: 13px; letter-spacing: .4px; }
+.tax-stamp span { font-size: 7px; color: #555; }
+.tax-stamp small { font-size: 7px; color: #777; }
+.company-heading { text-align: center; padding-top: 3px; }
+.company-logo { width: 37px; height: 37px; margin: 0 auto 2px; border-radius: 50%; background: #173e5c; color: #fff; display: grid; place-items: center; font: bold 25px Georgia,serif; }
+.company-name { font-family: Georgia, 'Times New Roman', serif; font-size: 25px; letter-spacing: 1px; font-weight: bold; line-height: 1.15; }
+.company-address { font-size: 9px; margin-top: 5px; }
+.company-contact { font-size: 8px; margin-top: 3px; }
+.company-gst { position: absolute; left: 0; bottom: 3px; font-size: 8px; }
+.invoice-section-bar { height: 21px; display: grid; place-items: center; background: #dce4eb; border-bottom: 1px solid #333; font-size: 9px; font-weight: bold; letter-spacing: .35px; }
+.party-meta-grid { display: grid; grid-template-columns: 1.55fr .9fr; border-bottom: 1px solid #333; min-height: 138px; }
+.party-details { padding: 5px 9px 6px; border-right: 1px solid #333; }
+.customer-select { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.customer-select label { color: #555; font-size: 9px; font-weight: bold; }
+.customer-select select { max-width: 65%; border: 1px solid #ccc; padding: 2px 4px; font-size: 9px; }
+.form-line { min-height: 24px; display: grid; grid-template-columns: 86px 1fr; align-items: center; border-bottom: 1px dashed #b9b9b9; }
+.form-line label { color: #272727; font-size: 10px; }
+.form-line input, .meta-line input { width: 100%; min-width: 0; background: transparent; outline: none; border: 0; color: #222; font-size: 10px; padding: 3px 2px; }
+.form-line input::placeholder, .meta-line input::placeholder { color: #b4b4b4; font-style: italic; }
+.form-line.two-fields { grid-template-columns: 86px minmax(40px,1fr) 80px 45px; }
+.state-code-label { text-align: right; padding-right: 5px; }
+.state-code-input { max-width: 45px; }
+.invoice-meta { padding: 7px 9px; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+.meta-line { display: grid; grid-template-columns: 105px minmax(40px,1fr); align-items: center; min-height: 20px; }
+.meta-line label { font-size: 9px; }.meta-line strong { padding: 3px; font-size: 10px; font-weight: normal; }
+.meta-line input { border-bottom: 1px dashed #aaa; font-size: 9px; }
+.payment-line { border-top: 1px solid #ddd; margin-top: 3px; padding-top: 3px; }
+.tax-mode-row { min-height: 27px; display: flex; align-items: center; gap: 15px; padding: 4px 7px; border-bottom: 1px solid #333; color: #555; font-size: 9px; }
+.tax-mode-row > label:first-child { font-weight: bold; color: #333; }
+.tax-mode-row label { display: flex; align-items: center; gap: 4px; }.tax-mode-row input { margin: 0; }
+.items-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.items-table th, .items-table td { border: 1px solid #333; padding: 4px 5px; }
+.items-table th { height: 39px; background: #dce4eb; text-align: center; font-size: 9px; font-weight: bold; }
+.items-table td { min-height: 30px; height: 30px; font-size: 9px; }
+.items-table .sr-col { width: 5%; }.items-table .hsn-col { width: 13%; }.items-table .rate-col { width: 10%; }.items-table .qty-col { width: 9%; }.items-table .amount-col { width: 17%; }.items-table .remove-col { width: 30px; }
+.items-table td input { width: 100%; min-width: 0; border: 0; outline: none; background: transparent; padding: 3px 1px; font-size: 9px; color: #111; }
+.items-table td input::placeholder { color: #c4c4c4; }
+.items-table td input[type=number] { text-align: right; }.items-table .center { text-align: center; }.amount-cell { text-align: right; white-space: nowrap; }
+.remove-cell { text-align: center; padding: 0 !important; }.remove-cell button { border: 0; color: #a33; background: transparent; font-size: 18px; cursor: pointer; }
+.invoice-bottom-grid { display: grid; grid-template-columns: 1.8fr .8fr; border: 1px solid #333; border-top: 0; min-height: 165px; }
+.declaration-box { padding: 9px 8px; border-right: 1px solid #333; }
+.declaration-box > strong { font-size: 10px; }.declaration-box p { margin: 7px 0 13px; font-size: 8px; line-height: 1.5; color: #555; }
+.amount-words { display: flex; flex-direction: column; gap: 4px; font-size: 9px; }.amount-words span { font-size: 9px; font-style: italic; }
+.totals-box { display: flex; flex-direction: column; }.totals-box > div { min-height: 27px; display: flex; align-items: center; justify-content: space-between; padding: 4px 8px; border-bottom: 1px solid #777; font-size: 9px; }.totals-box > div b { font-weight: normal; }.totals-box .grand-total { flex: 1; min-height: 31px; background: #dce4eb; font-size: 10px; }
+.bank-sign-grid { display: grid; grid-template-columns: 1.6fr .55fr .75fr; min-height: 163px; border: 1px solid #333; border-top: 0; }
+.bank-details { padding: 8px 9px; border-right: 1px solid #333; }.bank-details > strong { font-size: 10px; }.bank-rule { border-top: 1px solid #999; margin: 5px 0 7px; }
+.bank-details p { display: grid; grid-template-columns: 115px 1fr; margin: 0 0 5px; font-size: 8px; }.bank-details p b { font-weight: normal; }.bank-details small { display: block; margin-top: 9px; color: #555; font-size: 7px; line-height: 1.4; }
+.customer-sign, .authorized-sign { padding: 8px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; font-size: 8px; text-align: center; }.customer-sign { border-right: 1px solid #333; }.sign-line { width: 85%; border-top: 1px solid #aaa; margin-bottom: 4px; }.sign-space { height: 92px; }.authorized-sign b { font-size: 9px; }.authorized-sign span { margin-top: 4px; }
+.invoice-footer-note { text-align: center; margin-top: 5px; color: #999; font-size: 7px; }
+.print-hint { max-width: 980px; margin: 12px auto 0; color: #6a6459; font-size: 11px; line-height: 1.5; }
+@media (max-width: 760px) {
+  .toolbar-actions { width: 100%; }.action-button { flex: 1 1 30%; padding: 10px 6px; font-size: 10px; }
+  .invoice-paper { padding: 10px 7px; overflow: hidden; font-size: 9px; }.tax-stamp { width: 95px; height: 48px; }.tax-stamp strong { font-size: 10px; }.company-name { font-size: 19px; }.company-address { font-size: 7px; }.company-contact { font-size: 6px; }.company-gst { font-size: 7px; }
+  .party-meta-grid { grid-template-columns: 1fr; }.party-details { border-right: 0; border-bottom: 1px solid #333; }.invoice-meta { display: grid; grid-template-columns: 1fr 1fr; }.meta-line { grid-template-columns: 80px minmax(35px,1fr); }.tax-mode-row { flex-wrap: wrap; gap: 6px 10px; }
+  .items-table th, .items-table td { padding: 3px 2px; font-size: 8px; }.items-table td input { font-size: 8px; }.items-table .remove-col { width: 22px; }.invoice-bottom-grid { grid-template-columns: 1fr; }.declaration-box { border-right: 0; border-bottom: 1px solid #333; }.bank-sign-grid { grid-template-columns: 1fr 1fr; }.bank-details { grid-column: 1 / -1; border-right: 0; border-bottom: 1px solid #333; }.customer-sign { border-right: 1px solid #333; }
+}
+@page { size: A4 portrait; margin: 6mm; }
+@media print {
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  html, body, #root, .app-shell { width: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  .app-header, .app-footer, .invoice-toolbar, .status-message, .save-review, .print-hint, .no-print { display: none !important; }
+  .app-main { width: 100% !important; margin: 0 !important; padding: 0 !important; }
+  .invoice-workspace {
+    width: 100% !important; max-width: none !important; min-height: 285mm !important;
+    margin: 0 !important; padding: 0 !important; display: flex !important;
+    align-items: center !important; justify-content: center !important; background: #fff !important;
+  }
+  .invoice-paper {
+    box-sizing: border-box !important; width: 198mm !important; max-width: 198mm !important;
+    height: 226mm !important; min-height: 226mm !important; max-height: 226mm !important;
+    margin: 0 auto !important; padding: 3mm !important; border: 1px solid #111 !important;
+    box-shadow: none !important; overflow: visible !important; background: #fff !important;
+    color: #111 !important; font-family: Arial, Helvetica, sans-serif !important; font-size: 8pt !important;
+    display: flex !important; flex-direction: column !important; gap: 0 !important;
+    break-inside: avoid !important; page-break-inside: avoid !important;
+  }
+  .invoice-header { box-sizing: border-box !important; flex: 0 0 23mm !important; min-height: 23mm !important; height: 23mm !important; padding: 1mm 1mm 2mm !important; }
+  .tax-stamp { width: 36mm !important; height: 16mm !important; padding: 1.5mm !important; gap: 1.2mm !important; }
+  .tax-stamp strong { font-size: 9pt !important; }
+  .tax-stamp span, .tax-stamp small { font-size: 5.5pt !important; }
+  .company-logo { width: 9mm !important; height: 9mm !important; font-size: 17pt !important; }
+  .company-name { font-size: 18pt !important; letter-spacing: .4mm !important; }
+  .company-address { margin-top: 1mm !important; font-size: 6pt !important; }
+  .company-contact { margin-top: .5mm !important; font-size: 5.5pt !important; }
+  .company-gst { bottom: .5mm !important; font-size: 5.5pt !important; }
+  .invoice-section-bar { box-sizing: border-box !important; flex: 0 0 5mm !important; height: 5mm !important; min-height: 5mm !important; font-size: 6.5pt !important; }
+  .party-meta-grid { box-sizing: border-box !important; flex: 0 0 32mm !important; min-height: 32mm !important; height: 32mm !important; grid-template-columns: 1.55fr .9fr !important; }
+  .party-details { padding: 1mm 2mm !important; border-right: 1px solid #333 !important; border-bottom: 0 !important; }
+  .customer-select { display: none !important; }
+  .form-line { min-height: 6mm !important; height: 6mm !important; grid-template-columns: 22mm minmax(0,1fr) !important; }
+  .form-line.two-fields { grid-template-columns: 22mm minmax(0,1fr) 20mm 10mm !important; }
+  .form-line label, .meta-line label { font-size: 6.5pt !important; }
+  .form-line input, .meta-line input { font-size: 6.5pt !important; padding: .5mm 1mm !important; }
+  .invoice-meta { padding: 1mm 2mm !important; display: flex !important; grid-template-columns: none !important; gap: 0 !important; }
+  .meta-line { min-height: 5mm !important; grid-template-columns: 25mm minmax(0,1fr) !important; }
+  .meta-line strong { font-size: 6.5pt !important; padding: .5mm !important; }
+  .payment-line { margin-top: .5mm !important; padding-top: .5mm !important; }
+  .tax-mode-row { display: none !important; }
+  .items-table { box-sizing: border-box !important; width: 100% !important; flex: 0 0 76mm !important; height: 76mm !important; border-collapse: collapse !important; table-layout: fixed !important; break-inside: avoid !important; }
+  .items-table th { height: 8.8mm !important; padding: 1mm !important; background: #dce4eb !important; font-size: 6.5pt !important; }
+  .items-table td { box-sizing: border-box !important; height: 8.4mm !important; min-height: 8.4mm !important; padding: .5mm 1mm !important; font-size: 6.5pt !important; }
+  .items-table td input { font-size: 6.5pt !important; padding: .5mm !important; }
+  .print-only-row { display: table-row !important; }
+  .invoice-bottom-grid { box-sizing: border-box !important; flex: 0 0 40mm !important; min-height: 40mm !important; height: 40mm !important; grid-template-columns: 1.8fr .8fr !important; }
+  .declaration-box { padding: 2mm !important; border-right: 1px solid #333 !important; border-bottom: 0 !important; }
+  .declaration-box > strong, .amount-words, .amount-words span { font-size: 6.5pt !important; }
+  .declaration-box p { margin: 1.5mm 0 2mm !important; font-size: 5.5pt !important; }
+  .totals-box { display: flex !important; flex-direction: column !important; }
+  .totals-box > div { box-sizing: border-box !important; min-height: 6.5mm !important; padding: 1mm 2mm !important; font-size: 6.5pt !important; }
+  .totals-box .grand-total { min-height: 7.5mm !important; background: #dce4eb !important; font-size: 7pt !important; }
+  .bank-sign-grid { box-sizing: border-box !important; flex: 0 0 39mm !important; min-height: 39mm !important; height: 39mm !important; grid-template-columns: 1.6fr .55fr .75fr !important; }
+  .bank-details { grid-column: auto !important; padding: 2mm !important; border-right: 1px solid #333 !important; border-bottom: 0 !important; }
+  .bank-details > strong { font-size: 6.5pt !important; }
+  .bank-rule { margin: 1mm 0 1.5mm !important; }
+  .bank-details p { grid-template-columns: 30mm 1fr !important; margin: 0 0 1mm !important; font-size: 5.5pt !important; }
+  .bank-details small { margin-top: 1.5mm !important; font-size: 5pt !important; }
+  .customer-sign, .authorized-sign { padding: 2mm !important; font-size: 5.5pt !important; }
+  .customer-sign { border-right: 1px solid #333 !important; }
+  .sign-space { height: 22mm !important; }
+  .authorized-sign b { font-size: 6.5pt !important; }
+  .authorized-sign span { margin-top: 1mm !important; }
+  .invoice-footer-note { box-sizing: border-box !important; flex: 0 0 3mm !important; margin-top: 1mm !important; font-size: 5pt !important; }
+  .invoice-section-bar, .items-table th, .totals-box .grand-total { background: #dce4eb !important; }
+  input, select { border: 0 !important; outline: none !important; color: #111 !important; background: transparent !important; appearance: none !important; -webkit-appearance: none !important; }
+  .remove-col, .remove-cell { display: none !important; }
+  .invoice-paper.many-items { height: auto !important; min-height: 226mm !important; max-height: none !important; break-inside: auto !important; page-break-inside: auto !important; }
+  .invoice-paper.many-items .items-table { flex: 0 0 auto !important; height: auto !important; }
+  .invoice-paper.many-items .items-table tr { break-inside: avoid !important; page-break-inside: avoid !important; }
+}
+
+.save-review { margin: 0 auto 13px; padding: 13px 15px; border: 1px solid #dec98f; border-left: 4px solid #ba8a2e; border-radius: 7px; background: #fffaf0; color: #493b23; box-shadow: 0 2px 8px rgba(60,48,25,.06); }
+.save-review-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; }
+.save-review-heading button { border: 0; background: transparent; color: #78694c; font-size: 22px; line-height: 1; cursor: pointer; }
+.review-group { margin-top: 10px; font-size: 11px; }
+.review-group > b { display: block; margin-bottom: 5px; }
+.required-group > b { color: #9b3029; }.recommended-group > b { color: #76551c; }
+.review-fields { display: flex; flex-wrap: wrap; gap: 5px 7px; }
+.review-fields button { padding: 4px 7px; border: 1px solid #e5d8b8; border-radius: 4px; background: #fff; color: #57482e; font-size: 10px; cursor: pointer; }
+.review-fields button:hover { background: #f5ecd8; border-color: #c9a65e; }
+.review-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.save-review > small { display: block; margin-top: 8px; color: #71654d; font-size: 10px; }
+
+
+/* Exact Bhumi Polymers reference invoice print typography and proportions */
+@page { size: A4 portrait; margin: 8mm; }
+@media print {
+  .invoice-workspace { display:block !important; width:100% !important; min-height:0 !important; }
+  .invoice-paper {
+    width:190mm !important; max-width:190mm !important;
+    height:250mm !important; min-height:250mm !important; max-height:250mm !important;
+    margin:0 auto !important; padding:0 !important; border:1px solid #111 !important;
+    display:block !important; overflow:hidden !important;
+    font-family:Arial, Helvetica, sans-serif !important; font-size:7.2pt !important;
+  }
+  .invoice-header {
+    display:block !important; position:relative !important;
+    height:21mm !important; min-height:21mm !important;
+    border-bottom:1px solid #222 !important; padding:0 !important;
+  }
+  .tax-stamp {
+    position:absolute !important; left:0 !important; top:0 !important;
+    width:36mm !important; height:21mm !important;
+    border:0 !important; border-right:1px solid #222 !important;
+    padding:2mm !important; gap:1.3mm !important;
+  }
+  .tax-stamp strong { font-family:Arial,sans-serif !important; font-size:7.5pt !important; font-weight:700 !important; border:1px solid #333 !important; padding:1mm !important; }
+  .tax-stamp span { font-size:5.1pt !important; font-weight:400 !important; }
+  .tax-stamp small { display:none !important; }
+  .company-heading {
+    position:absolute !important; left:36mm !important; right:0 !important; top:1mm !important;
+    height:19mm !important; padding:0 !important; text-align:center !important;
+  }
+  .company-logo { display:inline-grid !important; vertical-align:middle !important; width:8mm !important; height:8mm !important; margin:0 2mm 0 0 !important; font-size:14pt !important; }
+  .company-name { display:inline-block !important; vertical-align:middle !important; font-family:Georgia,'Times New Roman',serif !important; font-size:17pt !important; font-weight:700 !important; letter-spacing:.25mm !important; line-height:1.1 !important; }
+  .company-address { font-family:Arial,sans-serif !important; font-size:5.5pt !important; font-weight:400 !important; margin-top:1.5mm !important; }
+  .company-contact { font-family:Arial,sans-serif !important; font-size:5.2pt !important; font-weight:400 !important; margin-top:.5mm !important; }
+  .company-gst { position:absolute !important; left:2mm !important; bottom:2mm !important; width:32mm !important; font-size:5.5pt !important; font-weight:400 !important; }
+  .company-gst b { font-weight:700 !important; }
+  .invoice-section-bar { height:4.5mm !important; min-height:4.5mm !important; font-size:6pt !important; font-weight:700 !important; background:#d5dfe8 !important; border-bottom:1px solid #222 !important; }
+  .party-meta-grid { grid-template-columns:1.55fr .9fr !important; height:28mm !important; min-height:28mm !important; border-bottom:1px solid #222 !important; }
+  .party-details { padding:1mm 2mm !important; border-right:1px solid #222 !important; }
+  .form-line { height:5.2mm !important; min-height:5.2mm !important; grid-template-columns:15mm minmax(0,1fr) !important; }
+  .form-line.two-fields { grid-template-columns:15mm minmax(0,1fr) 17mm 9mm !important; }
+  .form-line label, .meta-line label { font-size:6.2pt !important; font-weight:400 !important; }
+  .form-line input, .meta-line input { font-size:6.2pt !important; font-weight:400 !important; padding:.4mm 1mm !important; }
+  .invoice-meta { padding:1mm 2mm !important; gap:0 !important; }
+  .meta-line { min-height:4.8mm !important; grid-template-columns:19mm minmax(0,1fr) !important; }
+  .meta-line strong { font-size:6.2pt !important; font-weight:400 !important; }
+  .items-table { width:100% !important; height:76mm !important; table-layout:fixed !important; border-collapse:collapse !important; }
+  .items-table th, .items-table td { border:1px solid #222 !important; }
+  .items-table th { height:9mm !important; padding:1mm !important; background:#d5dfe8 !important; font-family:Arial,sans-serif !important; font-size:6.3pt !important; font-weight:700 !important; }
+  .items-table td { height:8.3mm !important; min-height:8.3mm !important; padding:.5mm 1mm !important; font-family:Arial,sans-serif !important; font-size:6.3pt !important; font-weight:400 !important; }
+  .items-table .sr-col { width:5% !important; }.items-table .hsn-col { width:14% !important; }.items-table .rate-col { width:10% !important; }.items-table .qty-col { width:10% !important; }.items-table .amount-col { width:22% !important; }
+  .items-table td input { font-size:6.3pt !important; font-weight:400 !important; }
+  .invoice-bottom-grid { height:38mm !important; min-height:38mm !important; grid-template-columns:1.8fr .8fr !important; }
+  .declaration-box { padding:2mm !important; }
+  .declaration-box > strong { font-size:6.5pt !important; font-weight:700 !important; }
+  .declaration-box p { font-size:5.6pt !important; font-weight:400 !important; margin:1.5mm 0 2mm !important; }
+  .amount-words { font-size:6pt !important; font-weight:700 !important; }
+  .amount-words span { font-size:6pt !important; font-weight:400 !important; }
+  .totals-box > div { min-height:5.8mm !important; padding:1mm 2mm !important; font-size:6.2pt !important; font-weight:400 !important; }
+  .totals-box > div span { font-weight:400 !important; }
+  .totals-box > div b { font-weight:400 !important; }
+  .totals-box .grand-total { min-height:6.5mm !important; background:#d5dfe8 !important; font-size:6.5pt !important; font-weight:700 !important; }
+  .totals-box .grand-total strong { font-weight:700 !important; }
+  .bank-sign-grid { height:38mm !important; min-height:38mm !important; grid-template-columns:1.6fr .55fr .75fr !important; }
+  .bank-details { padding:2mm !important; }
+  .bank-details > strong { font-size:6.5pt !important; font-weight:700 !important; }
+  .bank-details p { grid-template-columns:24mm 1fr !important; font-size:5.6pt !important; font-weight:400 !important; margin:0 0 1.1mm !important; }
+  .bank-details p b { font-weight:700 !important; }
+  .bank-details small { font-size:5pt !important; line-height:1.3 !important; margin-top:1.2mm !important; }
+  .customer-sign, .authorized-sign { font-size:5.5pt !important; font-weight:400 !important; }
+  .authorized-sign b { font-size:6.2pt !important; font-weight:700 !important; }
+  .authorized-sign span { font-size:5.5pt !important; font-weight:400 !important; }
+  .sign-space { height:21mm !important; }
+  .invoice-footer-note { display:none !important; }
+  .print-only-row { display:table-row !important; }
+}
+
+/* Bhumi Polymers reference matching: tax header alignment and selective bold. */
+.tax-stamp {
+  box-sizing: border-box;
+  left: 0;
+  top: 0;
+  width: 145px;
+  height: 94px;
+  border: 0;
+  border-right: 1px solid #333;
+  padding: 12px 11px;
+  align-items: stretch;
+  text-align: left;
+  gap: 5px;
+}
+.tax-stamp strong {
+  display: block;
+  align-self: stretch;
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid #333;
+  padding: 4px 7px;
+  font-weight: 700;
+}
+
+/* Bold in the supplied reference: company GST line and field labels. */
+.company-gst { font-weight: 700; }
+.form-line label,
+.meta-line label { font-weight: 700; }
+.bank-details p b { font-weight: 700; }
+
+@media print {
+  .tax-stamp {
+    left: 0 !important;
+    top: 0 !important;
+    border: 0 !important;
+    border-right: 1px solid #222 !important;
+    text-align: left !important;
+    align-items: stretch !important;
+  }
+  .tax-stamp strong {
+    display: block !important;
+    align-self: stretch !important;
+    border: 1px solid #333 !important;
+    font-weight: 700 !important;
+  }
+  .company-gst { font-weight: 700 !important; }
+  .form-line label,
+  .meta-line label { font-weight: 700 !important; }
+  .bank-details p b { font-weight: 700 !important; }
+}

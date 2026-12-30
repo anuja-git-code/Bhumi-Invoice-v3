@@ -1,0 +1,35 @@
+.management-page { max-width: 1160px; margin: 0 auto; color: #243444; }
+.management-heading { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 19px; }
+.eyebrow { color: #7d8790; font-size: 10px; font-weight: bold; letter-spacing: 1.4px; }
+.management-heading h1 { margin: 5px 0; color: #1d3041; font: bold 27px Georgia,serif; }
+.management-heading p { margin: 0; color: #6c747b; font-size: 12px; }
+.count-pill { background: #d9e6ed; color: #204965; border-radius: 30px; padding: 8px 14px; font-size: 12px; font-weight: bold; }
+.management-card { background: #fff; border: 1px solid #d9d9d2; border-radius: 8px; padding: 19px; margin-bottom: 17px; box-shadow: 0 2px 9px rgba(46,42,32,.06); }
+.management-card h2 { margin: 0 0 15px; color: #20384d; font: bold 17px Georgia,serif; }
+.management-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px 16px; }
+.management-grid label { display: flex; flex-direction: column; gap: 6px; color: #46545f; font-size: 11px; font-weight: bold; }
+.management-grid input { width: 100%; border: 1px solid #cfd6db; border-radius: 5px; padding: 10px 11px; color: #233746; outline: none; font-size: 12px; background: #fff; }
+.management-grid input:focus { border-color: #46718c; box-shadow: 0 0 0 2px rgba(70,113,140,.12); }
+.form-actions { display: flex; gap: 8px; margin-top: 16px; }
+.primary-button, .secondary-button { border: 0; border-radius: 5px; padding: 10px 15px; cursor: pointer; font-weight: bold; font-size: 11px; }
+.primary-button { background: #278b4a; color: #fff; }.secondary-button { background: #e6ebee; color: #304c61; }.primary-button:disabled { opacity: .6; }
+.inline-success, .inline-error { margin-top: 12px; padding: 9px 11px; border-radius: 4px; font-size: 11px; }.inline-success { background: #e8f5eb; color: #196537; }.inline-error { background: #fff0ef; color: #982e2e; }
+.section-heading { display: flex; justify-content: space-between; align-items: center; gap: 15px; }.section-heading h2 { margin: 0 0 14px; }.section-heading span { color: #7a858c; font-size: 11px; margin-bottom: 14px; }
+.table-scroll { overflow-x: auto; }
+.management-table { width: 100%; border-collapse: collapse; min-width: 720px; font-size: 11px; }
+.management-table th { background: #20384d; color: #fff; text-align: left; padding: 11px 10px; font-size: 10px; }
+.management-table td { padding: 11px 10px; border-bottom: 1px solid #e5e8e9; color: #43515c; vertical-align: top; }
+.management-table tbody tr:nth-child(even) { background: #f8fafb; }
+.management-table td strong { color: #233746; }.management-table td small { display: block; margin-top: 4px; color: #7b858d; max-width: 210px; }
+.row-actions { white-space: nowrap; }.row-actions button, .danger-link { border: 0; background: none; color: #245f83; cursor: pointer; font-size: 10px; font-weight: bold; padding: 2px 5px; }.row-actions .danger-link, .danger-link { color: #a33b36; }
+.empty-state { padding: 32px 10px; color: #78848c; text-align: center; font-size: 12px; }
+.summary-cards { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 16px; }
+.summary-card { background: #fff; border: 1px solid #d9d9d2; border-radius: 7px; padding: 15px 17px; display: flex; flex-direction: column; gap: 8px; }.summary-card span { color: #74818a; font-size: 10px; }.summary-card strong { color: #213d52; font-size: 19px; }.summary-card .database-ok { font-size: 14px; color: #238249; }
+.ledger-table { min-width: 950px; }.ledger-table tfoot td { background: #edf2f5; }
+@media (max-width: 720px) { .management-heading { align-items: flex-start; gap: 8px; }.management-grid, .summary-cards { grid-template-columns: 1fr; }.management-card { padding: 13px; }.management-heading h1 { font-size: 23px; } }
+
+.ledger-actions { display: flex; align-items: center; gap: 8px; }
+.excel-export-button { border: 0; border-radius: 5px; padding: 10px 14px; background: #217346; color: #fff; font-size: 11px; font-weight: bold; cursor: pointer; }
+.excel-export-button:hover:not(:disabled) { background: #195c38; }
+.excel-export-button:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 520px) { .section-heading { align-items: flex-start; flex-wrap: wrap; }.ledger-actions { width: 100%; }.ledger-actions button { flex: 1; } }

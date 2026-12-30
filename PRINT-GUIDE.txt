@@ -1,0 +1,17 @@
+BHUMI POLYMERS INVOICE - PRINT SETTINGS
+
+The Print / Save PDF button formats the invoice in the original company-form layout.
+
+Recommended Chrome / Edge print settings:
+1. Paper size: A4
+2. Layout: Portrait
+3. Scale: 100% (or Default)
+4. Margins: Default
+5. Background graphics: ON (preserves the blue-grey table headings)
+6. Headers and footers: OFF
+
+For PDF, choose Destination -> Save as PDF.
+For a physical copy, choose your printer.
+
+Only print styling and print-only blank invoice rows were added for this update.
+Screen layout, item editing, calculations, and database/save logic are unchanged.

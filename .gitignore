@@ -1,5 +1,5 @@
-node_modules
-.env
+**/node_modules/
+backend/data/*.sqlite
+backend/*.log
+frontend/build/
 .DS_Store
-build
-dist

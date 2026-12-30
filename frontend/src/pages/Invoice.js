@@ -1,297 +1,290 @@
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from 'react';
+import API_URL from '../config';
+import './Invoice.css';
 
-const SUPABASE_URL = "https://cbnqkgtdrbealwofusqx.supabase.co";
-const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNibnFrZ3RkcmJlYWx3b2Z1c3F4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI3MDUxMTQsImV4cCI6MjA4ODI4MTExNH0.laWJhIy84KxPfBRHDOR7kVkPemDB8vdZjUV5ktq-lBw";
+const emptyItem = () => ({ description: '', hsn: '', rate: '', qty: '' });
+const today = () => { const date = new Date(); const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000); return local.toISOString().slice(0, 10); };
+const money = value => Number(value || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-const toWords = (num) => {
-  const ones = ["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];
-  const tens = ["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
-  if (num === 0) return "Zero";
-  const convert = (n) => {
-    if (n < 20) return ones[n];
-    if (n < 100) return tens[Math.floor(n/10)] + (n%10 ? " "+ones[n%10] : "");
-    if (n < 1000) return ones[Math.floor(n/100)] + " Hundred" + (n%100 ? " "+convert(n%100) : "");
-    if (n < 100000) return convert(Math.floor(n/1000)) + " Thousand" + (n%1000 ? " "+convert(n%1000) : "");
-    if (n < 10000000) return convert(Math.floor(n/100000)) + " Lakh" + (n%100000 ? " "+convert(n%100000) : "");
-    return convert(Math.floor(n/10000000)) + " Crore" + (n%10000000 ? " "+convert(n%10000000) : "");
+function amountInWords(value) {
+  const number = Math.round(Number(value) || 0);
+  if (number === 0) return 'Zero Rupees Only';
+  const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+  const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+  const underThousand = n => {
+    let out = '';
+    if (n >= 100) { out += ones[Math.floor(n / 100)] + ' Hundred '; n %= 100; }
+    if (n >= 20) { out += tens[Math.floor(n / 10)] + ' '; n %= 10; }
+    if (n > 0) out += ones[n] + ' ';
+    return out.trim();
   };
-  return convert(Math.round(num)) + " Only";
-};
+  let n = number; const parts = [];
+  const crore = Math.floor(n / 10000000); n %= 10000000;
+  const lakh = Math.floor(n / 100000); n %= 100000;
+  const thousand = Math.floor(n / 1000); n %= 1000;
+  if (crore) parts.push(underThousand(crore) + ' Crore');
+  if (lakh) parts.push(underThousand(lakh) + ' Lakh');
+  if (thousand) parts.push(underThousand(thousand) + ' Thousand');
+  if (n) parts.push(underThousand(n));
+  return parts.join(' ') + ' Rupees Only';
+}
 
-const EditInput = ({ value, onChange, placeholder, style = {} }) => (
-  <input value={value} onChange={onChange} placeholder={placeholder} className="edit-input" style={style} />
-);
+export default function Invoice() {
+  const paperRef = useRef(null);
+  const [customers, setCustomers] = useState([]);
+  const [customer, setCustomer] = useState({ id: '', name: '', address: '', gst: '', state: 'Maharashtra', stateCode: '27' });
+  const [items, setItems] = useState([emptyItem()]);
+  const [invoiceNo, setInvoiceNo] = useState('848');
+  const [invoiceDate, setInvoiceDate] = useState(today());
+  const [poNo, setPoNo] = useState('');
+  const [enquiryDate, setEnquiryDate] = useState('');
+  const [vehicleNo, setVehicleNo] = useState('');
+  const [paymentTerms, setPaymentTerms] = useState('Advance');
+  const [taxMode, setTaxMode] = useState('local');
+  const [saving, setSaving] = useState(false);
+  const [savedMessage, setSavedMessage] = useState('');
+  const [savedInvoiceId, setSavedInvoiceId] = useState(null);
+  const [error, setError] = useState('');
+  const [saveReview, setSaveReview] = useState(null);
 
-function Invoice() {
-  const [items, setItems] = useState([{ desc: "", hsn: "39232990", rate: "", qty: "", total: "" }]);
-  const [customer, setCustomer] = useState({ name: "", address: "", state: "", stateCode: "27", gstin: "" });
-  const [invoiceNo, setInvoiceNo] = useState("848");
-  const [invoiceDate, setInvoiceDate] = useState(new Date().toLocaleDateString("en-IN"));
-  const [poNo, setPoNo] = useState("");
-  const [vehicleNo, setVehicleNo] = useState("");
-  const [roundOff, setRoundOff] = useState("");
+  const calculations = useMemo(() => {
+    const subtotal = items.reduce((sum, item) => sum + (Number(item.rate) || 0) * (Number(item.qty) || 0), 0);
+    const cgst = taxMode === 'local' ? subtotal * 0.09 : 0;
+    const sgst = taxMode === 'local' ? subtotal * 0.09 : 0;
+    const igst = taxMode === 'inter' ? subtotal * 0.18 : 0;
+    const beforeRound = subtotal + cgst + sgst + igst;
+    const grand = Math.round(beforeRound);
+    return { subtotal, cgst, sgst, igst, roundOff: grand - beforeRound, grand };
+  }, [items, taxMode]);
 
-  const isMaharashtra = customer.stateCode.trim() === "27";
-  const handlePrint = () => window.print();
+  const markEdited = () => { setSavedMessage(''); setSavedInvoiceId(null); setSaveReview(null); };
 
-  const handleChange = (i, e) => {
-    const newItems = [...items];
-    newItems[i][e.target.name] = e.target.value;
-    const r = parseFloat(newItems[i].rate) || 0;
-    const q = parseFloat(newItems[i].qty) || 0;
-    newItems[i].total = r * q || "";
-    setItems(newItems);
-  };
-
-  const addRow = () => setItems([...items, { desc: "", hsn: "39232990", rate: "", qty: "", total: "" }]);
-  const removeRow = (i) => { if (items.length === 1) return; setItems(items.filter((_, idx) => idx !== i)); };
-
-  const total = items.reduce((s, i) => s + Number(i.total || 0), 0);
-  const roundOffVal = parseFloat(roundOff) || 0;
-  const cgst = isMaharashtra ? total * 0.09 : 0;
-  const sgst = isMaharashtra ? total * 0.09 : 0;
-  const igst = !isMaharashtra ? total * 0.18 : 0;
-  const grand = total + cgst + sgst + igst - roundOffVal;
-
-  const handleSave = async () => {
+  async function loadFormData() {
     try {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/invoices`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "apikey": SUPABASE_KEY, "Authorization": `Bearer ${SUPABASE_KEY}`, "Prefer": "return=representation" },
-        body: JSON.stringify({ customer, items, totals: { total, cgst, sgst, igst, roundOff: roundOffVal, grand } })
-      });
-      if (res.ok) { alert("Invoice saved successfully!"); }
-      else { const err = await res.json(); alert("Error: " + (err.message || JSON.stringify(err))); }
-    } catch (e) { alert("Error saving invoice: " + e.message); }
-  };
+      const [customerResponse, invoiceResponse] = await Promise.all([fetch(`${API_URL}/customers`), fetch(`${API_URL}/next-invoice`)]);
+      if (customerResponse.ok) setCustomers(await customerResponse.json());
+      if (invoiceResponse.ok) {
+        const data = await invoiceResponse.json();
+        setInvoiceNo(String(data.invoiceNo || 848));
+      }
+    } catch (e) {
+      setError('Cannot connect to the local database server. Start the backend in the other VS Code terminal.');
+    }
+  }
+  useEffect(() => { loadFormData(); }, []);
+
+  function selectCustomer(event) {
+    const selected = customers.find(c => String(c.id) === event.target.value);
+    if (!selected) return;
+    setCustomer({ id: selected.id, name: selected.name || '', address: selected.address || '', gst: selected.gst || '', state: selected.state || '', stateCode: selected.state_code || '' });
+    markEdited();
+  }
+
+  function changeCustomer(field, value) {
+    setCustomer(current => ({ ...current, [field]: value }));
+    markEdited();
+  }
+
+  function changeItem(index, field, value) {
+    setItems(current => current.map((item, i) => i === index ? { ...item, [field]: value } : item));
+    markEdited();
+  }
+
+  function addItem() {
+    setItems(current => [...current, emptyItem()]);
+    markEdited();
+    setTimeout(() => {
+      const inputs = paperRef.current?.querySelectorAll('.item-description');
+      if (inputs?.length) inputs[inputs.length - 1].focus();
+    }, 0);
+  }
+
+  function removeItem(index) {
+    setItems(current => current.length === 1 ? [emptyItem()] : current.filter((_, i) => i !== index));
+    markEdited();
+  }
+
+  function getSaveReview() {
+    const required = [];
+    const recommended = [];
+    if (!customer.name.trim()) required.push({ label: 'Customer name', field: 'customer-name' });
+    if (!invoiceDate) required.push({ label: 'Invoice date', field: 'invoice-date' });
+
+    const enteredItems = items.map((item, index) => ({ item, index })).filter(({ item }) =>
+      [item.description, item.hsn, item.rate, item.qty].some(value => String(value ?? '').trim() !== '')
+    );
+    if (!enteredItems.length) {
+      required.push({ label: 'At least one item description', field: 'item-description-0' });
+    }
+    enteredItems.forEach(({ item, index }) => {
+      if (!item.description.trim()) required.push({ label: `Item ${index + 1}: Description`, field: `item-description-${index}` });
+      if (item.description.trim() && String(item.rate).trim() === '') required.push({ label: `Item ${index + 1}: Rate`, field: `item-rate-${index}` });
+      if (item.description.trim() && String(item.qty).trim() === '') required.push({ label: `Item ${index + 1}: Quantity`, field: `item-qty-${index}` });
+      if (item.description.trim() && !item.hsn.trim()) recommended.push({ label: `Item ${index + 1}: HSN code`, field: `item-hsn-${index}` });
+    });
+
+    if (!customer.address.trim()) recommended.push({ label: 'Customer address', field: 'customer-address' });
+    if (!customer.gst.trim()) recommended.push({ label: 'Customer GSTIN', field: 'customer-gst' });
+    if (!customer.state.trim()) recommended.push({ label: 'Customer state', field: 'customer-state' });
+    if (!customer.stateCode.trim()) recommended.push({ label: 'State code', field: 'customer-state-code' });
+    if (!poNo.trim()) recommended.push({ label: 'PO number', field: 'po-number' });
+    if (!enquiryDate) recommended.push({ label: 'Enquiry date', field: 'enquiry-date' });
+    if (!vehicleNo.trim()) recommended.push({ label: 'Vehicle number', field: 'vehicle-number' });
+    if (!paymentTerms.trim()) recommended.push({ label: 'Payment terms', field: 'payment-terms' });
+
+    return { required, recommended };
+  }
+
+  function focusMissingField(field) {
+    const input = paperRef.current?.querySelector(`[data-field="${field}"]`);
+    input?.focus();
+    input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  async function saveInvoice(confirmed = false) {
+    if (!confirmed) {
+      const review = getSaveReview();
+      if (review.required.length || review.recommended.length) {
+        setSaveReview(review);
+        return;
+      }
+    }
+    setSaving(true); setError(''); setSavedMessage(''); setSaveReview(null);
+    try {
+      const payload = { invoiceNo: Number(invoiceNo), invoiceDate, poNo, enquiryDate, vehicleNo, customer, items, paymentTerms, taxMode };
+      const response = await fetch(`${API_URL}/save-invoice`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Could not save invoice.');
+      setSavedInvoiceId(data.invoice.id);
+      setSavedMessage(`Invoice ${data.invoice.invoice_no} saved successfully in this computer's SQLite database.`);
+      const customerResponse = await fetch(`${API_URL}/customers`);
+      if (customerResponse.ok) setCustomers(await customerResponse.json());
+    } catch (e) {
+      setError(e.message || 'Could not connect to the local server.');
+    } finally { setSaving(false); }
+  }
+
+  function startNewInvoice() {
+    setCustomer({ id: '', name: '', address: '', gst: '', state: 'Maharashtra', stateCode: '27' });
+    setItems([emptyItem()]); setInvoiceDate(today()); setPoNo(''); setEnquiryDate(''); setVehicleNo(''); setPaymentTerms('Advance'); setTaxMode('local');
+    setSavedMessage(''); setSavedInvoiceId(null); setError(''); setSaveReview(null);
+    fetch(`${API_URL}/next-invoice`).then(r => r.json()).then(data => setInvoiceNo(String(data.invoiceNo || 848))).catch(() => {});
+  }
+
+  function printInvoice() {
+    if (!customer.name.trim()) { alert('Enter the customer name before printing.'); return; }
+    window.print();
+  }
+
+  // The company invoice form keeps eight ruled item rows on the printed copy.
+  // These extra rows exist only in print and do not affect the editable items or calculations.
+  const printEmptyRowCount = Math.max(0, 8 - items.length);
 
   return (
-    <div className="invoice-wrapper">
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=EB+Garamond:wght@700&family=Source+Sans+3:wght@400;600;700&display=swap');
-        * { box-sizing: border-box; }
-        .invoice-wrapper { font-family: 'Source Sans 3', Arial, sans-serif; font-size: 13px; background: #e8e0d5; min-height: 100vh; padding: 20px; color: #1a1a1a; }
-        .action-bar { display: flex; gap: 10px; margin-bottom: 16px; justify-content: center; flex-wrap: wrap; }
-        .action-btn { padding: 9px 22px; border: none; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; }
-        .btn-add { background: #6d4c41; color: white; }
-        .btn-save { background: #2e7d32; color: white; }
-        .btn-print { background: #1a3a5c; color: white; }
-        .invoice-doc { max-width: 860px; margin: 0 auto; background: #fff; border: 2px solid #1a1a1a; }
-        .inv-header { display: flex; align-items: stretch; border-bottom: 2px solid #1a1a1a; }
-        .inv-header-left { padding: 10px 14px; border-right: 2px solid #1a1a1a; min-width: 160px; display: flex; flex-direction: column; justify-content: center; }
-        .tax-invoice-label { border: 2px solid #1a1a1a; display: inline-block; padding: 2px 8px; font-weight: 700; font-size: 13px; margin-bottom: 4px; }
-        .gst-sub { font-size: 10px; color: #444; line-height: 1.3; }
-        .gst-number { margin-top: 8px; font-size: 11px; font-weight: 600; }
-        .inv-header-center { flex: 1; padding: 10px 16px; text-align: center; display: flex; flex-direction: column; justify-content: center; }
-        .company-logo-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
-        .bp-logo { width: 42px; height: 42px; background: #1a3a5c; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 22px; font-weight: 900; font-family: 'EB Garamond', serif; flex-shrink: 0; }
-        .company-name { font-family: 'EB Garamond', serif; font-size: 32px; font-weight: 700; letter-spacing: 1px; color: #1a1a1a; line-height: 1; }
-        .company-addr { font-size: 11px; color: #333; margin-top: 4px; line-height: 1.5; }
-        .receiver-meta-row { display: flex; border-bottom: 1px solid #1a1a1a; }
-        .receiver-left { flex: 1; border-right: 1px solid #1a1a1a; }
-        .receiver-section-title { background: #d0d8e4; font-size: 11px; font-weight: 700; padding: 3px 8px; text-align: center; text-transform: uppercase; border-bottom: 1px solid #1a1a1a; }
-        .receiver-fields { padding: 6px 10px; display: flex; flex-direction: column; gap: 6px; }
-        .field-row { display: flex; align-items: center; gap: 4px; font-size: 12px; }
-        .field-label { font-weight: 600; white-space: nowrap; min-width: 70px; }
-        .gstin-input { border: none; border-bottom: 1px dashed #aaa; outline: none; background: transparent; font-family: monospace; font-size: 13px; font-weight: 700; letter-spacing: 3px; width: 100%; padding: 2px 4px; text-transform: uppercase; }
-        .meta-block { min-width: 210px; padding: 8px 12px; display: flex; flex-direction: column; gap: 7px; font-size: 12px; }
-        .inv-meta-row { display: flex; align-items: center; gap: 4px; }
-        .inv-meta-label { font-weight: 600; white-space: nowrap; min-width: 85px; }
-        .items-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-        .items-table th { background: #d0d8e4; border: 1px solid #1a1a1a; padding: 6px 8px; text-align: center; font-size: 12px; font-weight: 700; }
-        .items-table td { border: 1px solid #1a1a1a; padding: 4px 6px; text-align: center; vertical-align: middle; font-size: 12px; height: 40px; }
-        .items-table td.desc-cell { text-align: left; }
-        .bottom-section { display: flex; border-top: 1px solid #1a1a1a; border-bottom: 1px solid #1a1a1a; }
-        .declaration-block { flex: 1; border-right: 1px solid #1a1a1a; padding: 8px 10px; font-size: 11px; color: #333; line-height: 1.6; min-height: 160px; }
-        .declaration-block b { font-size: 12px; color: #1a1a1a; }
-        .grand-total-words { margin-top: 8px; font-size: 11.5px; font-weight: 600; color: #1a1a1a; }
-        .totals-block { width: 280px; }
-        .totals-table { width: 100%; border-collapse: collapse; }
-        .totals-table td { border-bottom: 1px solid #1a1a1a; padding: 6px 10px; font-size: 12px; }
-        .totals-table td:last-child { border-left: 1px solid #1a1a1a; text-align: right; font-weight: 600; min-width: 100px; }
-        .totals-table tr:last-child td { border-bottom: none; }
-        .grand-total-row td { background: #d0d8e4; font-weight: 700 !important; font-size: 13px !important; }
-        .footer-row { display: flex; border-bottom: 1px solid #1a1a1a; }
-        .bank-block { flex: 1; border-right: 1px solid #1a1a1a; padding: 8px 10px; }
-        .bank-title { font-weight: 700; font-size: 12px; margin-bottom: 4px; border-bottom: 1px solid #ccc; padding-bottom: 3px; }
-        .bank-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
-        .bank-table td { padding: 2px 4px; }
-        .bank-table td:first-child { font-weight: 600; width: 110px; }
-        .bank-table td:first-child::after { content: ":"; }
-        .charges-note { font-size: 10.5px; color: #555; margin-top: 6px; line-height: 1.4; }
-        .sign-block { width: 220px; padding: 10px 14px; text-align: right; display: flex; flex-direction: column; justify-content: space-between; }
-        .cust-sign { font-size: 11px; color: #555; }
-        .for-company { font-size: 13px; font-weight: 700; margin-top: 40px; }
-        .auth-sign { font-size: 11px; color: #555; margin-top: 4px; }
-        .edit-input { border: none; border-bottom: 1px dashed #aaa; outline: none; background: transparent; font-family: inherit; font-size: inherit; color: inherit; padding: 1px 2px; width: 100%; min-width: 40px; }
-        .edit-input::placeholder { color: #bbb; font-style: italic; }
-        .table-input { border: none; outline: none; background: transparent; font-family: inherit; font-size: 12px; color: inherit; padding: 0; width: 100%; text-align: center; }
-        .table-input::placeholder { color: #ccc; }
-        .desc-input { text-align: left; }
-        .remove-btn { background: none; border: none; color: #c62828; cursor: pointer; font-size: 14px; padding: 0 2px; opacity: 0.6; }
-        .roundoff-input { border: none; border-bottom: 1px dashed #aaa; outline: none; background: transparent; font-size: 12px; width: 70px; text-align: right; font-family: inherit; }
-        @media print {
-          body { background: white !important; }
-          .invoice-wrapper { background: white !important; padding: 0 !important; }
-          .action-bar { display: none !important; }
-          .edit-input, .table-input, .roundoff-input, .gstin-input { border: none !important; }
-          .remove-btn { display: none !important; }
-          .invoice-doc { border: 2px solid black !important; }
-        }
-      `}</style>
-
-      <div className="action-bar">
-        <button className="action-btn btn-add" onClick={addRow}>+ Add Item</button>
-        <button className="action-btn btn-save" onClick={handleSave}>💾 Save Invoice</button>
-        <button className="action-btn btn-print" onClick={handlePrint}>🖨️ Print Invoice</button>
+    <div className="invoice-workspace">
+      <div className="invoice-toolbar no-print">
+        <div className="toolbar-left"><span className="toolbar-kicker">INVOICE WORKSPACE</span><strong>New Tax Invoice</strong></div>
+        <div className="toolbar-actions">
+          <button className="action-button add-button" onClick={addItem}>＋ Add Item</button>
+          <button className="action-button save-button" onClick={saveInvoice} disabled={saving || Boolean(savedMessage)}>{saving ? 'Saving…' : savedMessage ? '✓ Saved' : '▣ Save Invoice'}</button>
+          <button className="action-button print-button" onClick={printInvoice}>▣ Print / Save PDF</button>
+          <button className="action-button new-button" onClick={startNewInvoice}>＋ New</button>
+        </div>
       </div>
+      {savedMessage && <div className="status-message success no-print">✓ {savedMessage} {savedInvoiceId ? <span>(Record ID: {savedInvoiceId})</span> : null}</div>}
+      {error && <div className="status-message error no-print">{error}</div>}
+      {saveReview && <div className="save-review no-print">
+        <div className="save-review-heading"><strong>Before saving, please review these fields</strong><button type="button" onClick={() => setSaveReview(null)} aria-label="Close review">×</button></div>
+        {saveReview.required.length > 0 && <div className="review-group required-group"><b>Required — complete these before saving</b><div className="review-fields">{saveReview.required.map((field, index) => <button type="button" key={`required-${index}`} onClick={() => focusMissingField(field.field)}>• {field.label}</button>)}</div></div>}
+        {saveReview.recommended.length > 0 && <div className="review-group recommended-group"><b>Recommended — fill these for a more complete invoice</b><div className="review-fields">{saveReview.recommended.map((field, index) => <button type="button" key={`recommended-${index}`} onClick={() => focusMissingField(field.field)}>• {field.label}</button>)}</div></div>}
+        <div className="review-actions"><button type="button" className="secondary-button" onClick={() => setSaveReview(null)}>Return and fill fields</button>{saveReview.required.length === 0 && <button type="button" className="primary-button" onClick={() => saveInvoice(true)} disabled={saving}>{saving ? 'Saving…' : 'Save Anyway'}</button>}</div>
+        {saveReview.required.length === 0 && <small>Only recommended fields are empty. You can save this invoice now; those blank details will remain empty on this record.</small>}
+      </div>}
 
-      <div className="invoice-doc">
-
-        {/* HEADER */}
-        <div className="inv-header">
-          <div className="inv-header-left">
-            <div className="tax-invoice-label">TAX INVOICE</div>
-            <div className="gst-sub">ISSUE OF INVOICE UNDER GST 2017</div>
-            <div className="gst-number">GST No : 27BSOPP5866N1ZL</div>
+      <div className={`invoice-paper ${items.length > 8 ? 'many-items' : ''}`} ref={paperRef}>
+        <div className="invoice-header">
+          <div className="tax-stamp"><strong>TAX INVOICE</strong><span>ISSUE OF INVOICE UNDER GST 2017</span><small>Original for Recipient</small></div>
+          <div className="company-heading">
+            <div className="company-logo">B</div>
+            <div className="company-name">BHUMI POLYMERS</div>
+            <div className="company-address">'Shrikant' Shastrinagar, Road No. 6, Islampur, Sangli. 415409</div>
+            <div className="company-contact">Ph : 8208460013, 9004007751 &nbsp; | &nbsp; Email : bhumipolymer@gmail.com</div>
           </div>
-          <div className="inv-header-center">
-            <div className="company-logo-row">
-              <div className="bp-logo">B</div>
-              <div className="company-name">BHUMI POLYMERS</div>
-            </div>
-            <div className="company-addr">
-              'Shrikant' Shastrinagar, Road No 6, Islampur, Sangli. 415409<br />
-              Ph : 8208460013, 9004007751 &nbsp;|&nbsp; Email : bhumipolymer@gmail.com
-            </div>
+          <div className="company-gst"><b>GST No :</b> 27BSOPP5866N1ZL</div>
+        </div>
+
+        <div className="invoice-section-bar">DETAILS OF RECEIVER (BILLED TO)</div>
+        <div className="party-meta-grid">
+          <div className="party-details">
+            <div className="customer-select no-print"><label>Choose saved customer</label><select value={customer.id || ''} onChange={selectCustomer}><option value="">— Select customer —</option>{customers.map(c => <option key={c.id} value={c.id}>{c.name}{c.gst ? ` · ${c.gst}` : ''}</option>)}</select></div>
+            <div className="form-line"><label>M/s. / Shri</label><input data-field="customer-name" value={customer.name} onChange={e => changeCustomer('name', e.target.value)} placeholder="Customer name" /></div>
+            <div className="form-line"><label>Address</label><input data-field="customer-address" value={customer.address} onChange={e => changeCustomer('address', e.target.value)} placeholder="Address" /></div>
+            <div className="form-line two-fields"><label>State</label><input data-field="customer-state" value={customer.state} onChange={e => changeCustomer('state', e.target.value)} placeholder="State" /><label className="state-code-label">State Code :</label><input className="state-code-input" data-field="customer-state-code" value={customer.stateCode} onChange={e => changeCustomer('stateCode', e.target.value)} placeholder="27" /></div>
+            <div className="form-line"><label>GSTIN No.</label><input data-field="customer-gst" value={customer.gst} onChange={e => changeCustomer('gst', e.target.value.toUpperCase())} placeholder="ENTER 15-DIGIT GSTIN" maxLength={15} /></div>
+          </div>
+          <div className="invoice-meta">
+            <div className="meta-line"><label>Invoice No. :</label><strong>{invoiceNo}</strong></div>
+            <div className="meta-line"><label>PO No. :</label><input data-field="po-number" value={poNo} onChange={e => { setPoNo(e.target.value); markEdited(); }} placeholder="—" /></div>
+            <div className="meta-line"><label>Enquiry Date :</label><input type="date" data-field="enquiry-date" value={enquiryDate} onChange={e => { setEnquiryDate(e.target.value); markEdited(); }} /></div>
+            <div className="meta-line"><label>Invoice Date :</label><input type="date" data-field="invoice-date" value={invoiceDate} onChange={e => { setInvoiceDate(e.target.value); markEdited(); }} /></div>
+            <div className="meta-line"><label>Vehicle No. :</label><input data-field="vehicle-number" value={vehicleNo} onChange={e => { setVehicleNo(e.target.value.toUpperCase()); markEdited(); }} placeholder="—" /></div>
+            <div className="meta-line payment-line"><label>Payment Terms :</label><input data-field="payment-terms" value={paymentTerms} onChange={e => { setPaymentTerms(e.target.value); markEdited(); }} placeholder="e.g. Advance / 30 Days" /></div>
           </div>
         </div>
 
-        {/* RECEIVER + INVOICE META */}
-        <div className="receiver-meta-row">
-          <div className="receiver-left">
-            <div className="receiver-section-title">Details of Receiver (Billed to)</div>
-            <div className="receiver-fields">
-              <div className="field-row">
-                <span className="field-label">M/s./ Shri.</span>
-                <EditInput value={customer.name} onChange={e => setCustomer({ ...customer, name: e.target.value })} placeholder="Customer name" />
-              </div>
-              <div className="field-row">
-                <span className="field-label">Address</span>
-                <EditInput value={customer.address} onChange={e => setCustomer({ ...customer, address: e.target.value })} placeholder="Address" />
-              </div>
-              <div className="field-row">
-                <span className="field-label">State</span>
-                <EditInput value={customer.state} onChange={e => setCustomer({ ...customer, state: e.target.value })} placeholder="State" style={{ width: "100px" }} />
-                <span style={{ fontWeight: 600, marginLeft: "10px", whiteSpace: "nowrap" }}>State Code :</span>
-                <EditInput value={customer.stateCode} onChange={e => setCustomer({ ...customer, stateCode: e.target.value })} placeholder="27" style={{ width: "35px" }} />
-              </div>
-              <div className="field-row">
-                <span className="field-label">GSTIN No.</span>
-                <input className="gstin-input" maxLength={15} value={customer.gstin}
-                  onChange={e => setCustomer({ ...customer, gstin: e.target.value.toUpperCase() })}
-                  placeholder="Enter 15-digit GSTIN" />
-              </div>
-            </div>
-          </div>
-          <div className="meta-block">
-            <div className="inv-meta-row"><span className="inv-meta-label">Invoice No. :</span><EditInput value={invoiceNo} onChange={e => setInvoiceNo(e.target.value)} placeholder="848" style={{ width: "60px" }} /></div>
-            <div className="inv-meta-row"><span className="inv-meta-label">PO. No. :</span><EditInput value={poNo} onChange={e => setPoNo(e.target.value)} placeholder="-" style={{ width: "60px" }} /></div>
-            <div className="inv-meta-row" style={{ color: "#555" }}><span className="inv-meta-label">Enquiry Date :</span>&nbsp;-</div>
-            <div className="inv-meta-row"><span className="inv-meta-label">Invoice Date :</span><EditInput value={invoiceDate} onChange={e => setInvoiceDate(e.target.value)} placeholder="DD/MM/YYYY" style={{ width: "75px" }} /></div>
-            <div className="inv-meta-row"><span className="inv-meta-label">Vehicle No. :</span><EditInput value={vehicleNo} onChange={e => setVehicleNo(e.target.value)} placeholder="-" style={{ width: "60px" }} /></div>
-          </div>
-        </div>
+        <div className="tax-mode-row no-print"><label>GST calculation:</label><label><input type="radio" name="taxMode" checked={taxMode === 'local'} onChange={() => { setTaxMode('local'); markEdited(); }} /> Within Maharashtra (CGST 9% + SGST 9%)</label><label><input type="radio" name="taxMode" checked={taxMode === 'inter'} onChange={() => { setTaxMode('inter'); markEdited(); }} /> Other State (IGST 18%)</label></div>
 
-        {/* ITEMS TABLE */}
         <table className="items-table">
-          <thead>
-            <tr>
-              <th style={{ width: "5%" }}>Sr.<br />No.</th>
-              <th style={{ width: "38%" }}>Description of Service</th>
-              <th style={{ width: "14%" }}>HSN Code<br />(GST)</th>
-              <th style={{ width: "11%" }}>Rate</th>
-              <th style={{ width: "11%" }}>Qty.</th>
-              <th style={{ width: "21%" }}>Taxable Amount</th>
-            </tr>
-          </thead>
+          <thead><tr><th className="sr-col">Sr.<br />No.</th><th>Description of Goods / Services</th><th className="hsn-col">HSN Code<br />(GST)</th><th className="rate-col">Rate</th><th className="qty-col">Qty.</th><th className="amount-col">Taxable Amount</th><th className="no-word no-print remove-col"> </th></tr></thead>
           <tbody>
-            {items.map((item, i) => (
-              <tr key={i}>
-                <td>{i + 1}</td>
-                <td className="desc-cell"><input className="table-input desc-input" name="desc" value={item.desc} onChange={e => handleChange(i, e)} placeholder="Item description" /></td>
-                <td><input className="table-input" name="hsn" value={item.hsn} onChange={e => handleChange(i, e)} /></td>
-                <td><input className="table-input" name="rate" value={item.rate} onChange={e => handleChange(i, e)} placeholder="0" type="number" /></td>
-                <td><input className="table-input" name="qty" value={item.qty} onChange={e => handleChange(i, e)} placeholder="0" type="number" /></td>
-                <td>
-                  {item.total ? Number(item.total).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ""}
-                  {items.length > 1 && <button className="remove-btn" onClick={() => removeRow(i)}>×</button>}
-                </td>
+            {items.map((item, index) => {
+              const amount = (Number(item.rate) || 0) * (Number(item.qty) || 0);
+              return <tr key={index}>
+                <td className="center">{index + 1}</td>
+                <td><input className="item-description" data-field={`item-description-${index}`} aria-label={`Item ${index + 1} description`} value={item.description} onChange={e => changeItem(index, 'description', e.target.value)} placeholder="Item description" /></td>
+                <td><input data-field={`item-hsn-${index}`} value={item.hsn} onChange={e => changeItem(index, 'hsn', e.target.value)} placeholder="HSN" /></td>
+                <td><input type="number" min="0" step="0.01" data-field={`item-rate-${index}`} value={item.rate} onChange={e => changeItem(index, 'rate', e.target.value)} placeholder="0.00" /></td>
+                <td><input type="number" min="0" step="0.01" data-field={`item-qty-${index}`} value={item.qty} onChange={e => changeItem(index, 'qty', e.target.value)} placeholder="0" /></td>
+                <td className="amount-cell">{amount ? money(amount) : '—'}</td>
+                <td className="no-word no-print remove-cell"><button type="button" title="Remove item" onClick={() => removeItem(index)}>×</button></td>
+              </tr>;
+            })}
+            {Array.from({ length: printEmptyRowCount }, (_, index) => (
+              <tr className="print-only-row" key={`print-empty-${index}`} aria-hidden="true">
+                <td className="center"></td><td></td><td></td><td></td><td></td><td className="amount-cell"></td>
+                <td className="no-word no-print remove-cell"></td>
               </tr>
-            ))}
-            {items.length < 8 && Array.from({ length: Math.max(0, 8 - items.length) }).map((_, i) => (
-              <tr key={`blank-${i}`}><td></td><td></td><td></td><td></td><td></td><td></td></tr>
             ))}
           </tbody>
         </table>
 
-        {/* TOTALS + DECLARATION */}
-        <div className="bottom-section">
-          <div className="declaration-block">
-            <b>Declaration</b>
-            <p style={{ margin: "4px 0 0" }}>We declare that this invoice shows the actual price of the goods described and that all particulars are true and Correct</p>
-            <div className="grand-total-words">Grand Total Rs. (In Words) {grand > 0 ? toWords(Math.round(grand)) : "—"}</div>
+        <div className="invoice-bottom-grid">
+          <div className="declaration-box">
+            <strong>Declaration</strong>
+            <p>We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.</p>
+            <div className="amount-words"><b>Grand Total Rs. (In Words) —</b><span>{amountInWords(calculations.grand)}</span></div>
           </div>
-          <div className="totals-block">
-            <table className="totals-table">
-              <tbody>
-                <tr><td>Total</td><td>{total > 0 ? total.toLocaleString("en-IN", { minimumFractionDigits: 2 }) : "-"}</td></tr>
-                <tr><td>CGST &nbsp; 9 %</td><td>{isMaharashtra && total > 0 ? cgst.toLocaleString("en-IN", { minimumFractionDigits: 2 }) : "-"}</td></tr>
-                <tr><td>SGST &nbsp; 9 %</td><td>{isMaharashtra && total > 0 ? sgst.toLocaleString("en-IN", { minimumFractionDigits: 2 }) : "-"}</td></tr>
-                <tr><td>IGST &nbsp; 18 %</td><td>{!isMaharashtra && igst > 0 ? igst.toLocaleString("en-IN", { minimumFractionDigits: 2 }) : "-"}</td></tr>
-                <tr><td>Round off</td><td><input className="roundoff-input" type="number" value={roundOff} onChange={e => setRoundOff(e.target.value)} placeholder="0" /></td></tr>
-                <tr className="grand-total-row"><td><b>Grand Total</b></td><td><b>{grand > 0 ? grand.toLocaleString("en-IN", { minimumFractionDigits: 2 }) : "-"}</b></td></tr>
-              </tbody>
-            </table>
+          <div className="totals-box">
+            <div><span>Total</span><b>₹ {money(calculations.subtotal)}</b></div>
+            <div><span>CGST&nbsp; 9%</span><b>₹ {money(calculations.cgst)}</b></div>
+            <div><span>SGST&nbsp; 9%</span><b>₹ {money(calculations.sgst)}</b></div>
+            <div><span>IGST&nbsp; 18%</span><b>₹ {money(calculations.igst)}</b></div>
+            <div><span>Round off</span><b>₹ {money(calculations.roundOff)}</b></div>
+            <div className="grand-total"><strong>Grand Total</strong><strong>₹ {money(calculations.grand)}</strong></div>
           </div>
         </div>
 
-     {/* BANK + SIGN */}
-        <div className="footer-row">
-          <div className="bank-block">
-            <div className="bank-title">Bank Details</div>
-            <table className="bank-table">
-              <tbody>
-                <tr><td>Bank Name</td><td>HDFC Bank</td></tr>
-                <tr><td>Branch</td><td>Uran Islampur</td></tr>
-                <tr><td>A/C No. &amp; Type</td><td>50200036363595 Current</td></tr>
-                <tr><td>IFSC Code</td><td>HDFC0002455</td></tr>
-              </tbody>
-            </table>
-            <div className="charges-note">
-              Cheque Return Charges 150/- Rs.<br />
-              24% p.a. Interest will be Charged for delayed payment<br />
-              All Dispute Subjected to Islampur Jurisdiction
-            </div>
+        <div className="bank-sign-grid">
+          <div className="bank-details"><strong>Bank Details</strong><div className="bank-rule" />
+            <p><b>Bank Name:</b><span>HDFC Bank</span></p><p><b>Branch:</b><span>Uran Islampur</span></p><p><b>A/C No. &amp; Type:</b><span>50200036363595 Current</span></p><p><b>IFSC Code:</b><span>HDFC0002455</span></p>
+            <small>Cheque Return Charges 150/- Rs.<br />24% p.a. interest will be charged for delayed payment.<br />All Dispute Subjected to Islampur Jurisdiction.</small>
           </div>
-          <div style={{ display: "flex", width: "320px" }}>
-            <div style={{ flex: 1, borderLeft: "1px solid #1a1a1a", padding: "10px 14px", display: "flex", flexDirection: "column", justifyContent: "space-between", minHeight: "100px" }}>
-              <div></div>
-              <div style={{ textAlign: "center", fontSize: "11px", color: "#555", borderTop: "1px solid #ccc", paddingTop: "4px" }}>Cust. Sign.</div>
-            </div>
-            <div style={{ flex: 1, borderLeft: "1px solid #1a1a1a", padding: "10px 14px", display: "flex", flexDirection: "column", justifyContent: "space-between", minHeight: "100px" }}>
-              <div></div>
-              <div style={{ textAlign: "center" }}>
-                <div style={{ fontSize: "13px", fontWeight: 700 }}>For, BHUMI POLYMERS</div>
-                <div style={{ fontSize: "11px", color: "#555" }}>Authorized Signatory</div>
-              </div>
-            </div>
-          </div>
+          <div className="customer-sign"><div className="sign-line" />Cust. Sign.</div>
+          <div className="authorized-sign"><div className="sign-space" /><b>For, BHUMI POLYMERS</b><span>Authorized Signatory</span></div>
         </div>
-
+        <div className="invoice-footer-note">This is a computer generated invoice.</div>
       </div>
+      <div className="print-hint no-print">To create a PDF, click <b>Print / Save PDF</b> and choose <b>Save as PDF</b> in your browser's print destination.</div>
     </div>
   );
 }
-
-export default Invoice;
